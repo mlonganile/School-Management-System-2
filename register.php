@@ -1,9 +1,10 @@
 <?php
 session_start();
-require_once 'config/database.php';
+require_once 'database.php';
 
 $error = '';
 $success = '';
+$role = isset($_POST['role']) ? $_POST['role'] : '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = isset($_POST['username']) ? trim($_POST['username']) : '';
@@ -13,7 +14,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $role = isset($_POST['role']) ? $_POST['role'] : 'student';
 
     // Validation
-    if (empty($username) || empty($email) || empty($password)) {
+    if (empty($role)) {
+        $error = 'Please select a role first';
+    } elseif (empty($username) || empty($email) || empty($password)) {
         $error = 'All fields are required';
     } elseif (strlen($password) < 8) {
         $error = 'Password must be at least 8 characters';
@@ -34,7 +37,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             try {
                 $stmt->execute([$username, $email, $hashed_password, $role]);
-                $success = 'Registration successful! You can now login.';
+                $success = 'Registration successful! Redirecting to profile completion...';
+                $user_id = $pdo->lastInsertId();
+                // Redirect to profile completion
+                header('Refresh: 2; url=complete_profile.php?user_id=' . $user_id);
             } catch (PDOException $e) {
                 $error = 'Registration failed. Please try again.';
             }
@@ -72,6 +78,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
 
             <form method="POST" action="register.php" class="auth-form">
+                <!-- Role Selection First -->
+                <div class="form-group">
+                    <label for="role">Select Your Role *</label>
+                    <select id="role" name="role" required onchange="updateRoleDisplay()">
+                        <option value="">-- Choose Role --</option>
+                        <option value="student" <?php echo $role === 'student' ? 'selected' : ''; ?>>Student</option>
+                        <option value="teacher" <?php echo $role === 'teacher' ? 'selected' : ''; ?>>Teacher</option>
+                    </select>
+                </div>
+
                 <div class="form-group">
                     <label for="username">Username</label>
                     <input type="text" id="username" name="username" required placeholder="Choose a username">
@@ -80,15 +96,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="form-group">
                     <label for="email">Email</label>
                     <input type="email" id="email" name="email" required placeholder="Enter your email">
-                </div>
-
-                <div class="form-group">
-                    <label for="role">Role</label>
-                    <select id="role" name="role" required>
-                        <option value="student">Student</option>
-                        <option value="teacher">Teacher</option>
-                        <option value="admin">Admin</option>
-                    </select>
                 </div>
 
                 <div class="form-group">
@@ -109,5 +116,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </div>
     </div>
+
+    <script>
+    function updateRoleDisplay() {
+        var role = document.getElementById('role').value;
+        console.log('Selected role:', role);
+    }
+    </script>
 </body>
 </html>
